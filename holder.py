@@ -13,7 +13,7 @@ GRIP_DIAMETER = 5.15  # Across opposite rib crests in a nominal 5 mm hole
 INSERT = 9
 ROLL = 60
 R = ROLL / 2 + 1
-WALL = 4
+WALL = 2.4
 DEPTH = 40
 WIDTH = PITCH + 16
 BASE = (Align.CENTER, Align.CENTER, Align.MIN)
@@ -37,22 +37,23 @@ def peg(diameter):
 
 
 def bracket():
-    # Full-depth webs between cradles anchor the peg pads on the print bed.
+    # A shallow rail ties the rims together. Keep full-height pads at the pegs.
     outer = R + WALL
-    web_height = 19
-    part = Pos(Y=-web_height/2) * Box(WIDTH, web_height, DEPTH, align=BASE)
+    rail = 6
+    part = Pos(Y=-rail/2) * Box(WIDTH, rail, DEPTH, align=BASE)
+    for side in (-1, 1):
+        part += Pos(side*(WIDTH/2 - 9), -9.5, 0) * Box(18, 19, DEPTH, align=BASE)
 
-    # Each roof rises 3.75 mm over a 3.25 mm run. Keep the webs solid
-    # by placing windows only in the lower portion of each trough.
+    # Long slots leave continuous ribs and 4 mm bands at both ends.
+    # The roof rises 5.5 mm over 4.8 mm to print without support.
     profile = Plane.XZ * Polygon(
-        (-3.25, -4), (3.25, -4), (3.25, 0.25), (0, 4), (-3.25, 0.25),
+        (-4.8, 4), (4.8, 4), (4.8, DEPTH-9.5), (0, DEPTH-4), (-4.8, DEPTH-9.5),
         align=None,
     )
     cutter = extrude(profile, amount=WALL + 4)
     windows = [
-        Rot(Z=angle) * Pos(0, -R + 2, z) * cutter
-        for angle in range(-45, 46, 15)
-        for z in (8, 19, 30)
+        Rot(Z=angle) * Pos(Y=-R+2) * cutter
+        for angle in range(-48, 49, 24)
     ]
     for x in (-74, 0, 74):
         shell = Cylinder(outer, DEPTH, align=BASE) & (

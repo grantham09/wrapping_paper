@@ -33,3 +33,16 @@ Aim for a snug fit that seats flush and resists a gentle pull. Stop if it binds.
 For a tighter or looser fit, increase or decrease `GRIP_DIAMETER` in
 `holder.py` by 0.05 mm, run `uv run holder.py`, and print a fresh gauge.
 The ribs can flatten with repeated insertion. Check retention before loading.
+
+## Lightweight bracket
+
+The 2.4 mm trough walls have five long slots per cradle. A 6 mm rail joins
+the rims, with 19 mm tall pads at the pegs. The roll openings remain 62 mm
+across and the bracket still reaches 40 mm into the closet.
+
+Compared with commit `158b8bf`, CuraEngine estimated 33% less extruded
+material and 28% less time per bracket. The comparison used the same
+Ender 3 profile with a 256 mm bed override, 0.4 mm nozzle, 0.20 mm layers,
+two walls, 3 mm infill line spacing, no supports and no adhesion structures.
+Slice with your own Bambu profile for machine-specific estimates. Check the
+thinner ribs for flex under a gradually applied load before filling all slots.
