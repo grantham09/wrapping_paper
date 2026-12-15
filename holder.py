@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 from build123d import (
-    Align, Box, Cone, Cylinder, Pos, Rot, export_step, export_stl,
+    Align, Box, Cone, Cylinder, Plane, Polygon, Pos, Rot, extrude, export_step, export_stl,
 )
 import trimesh
 
@@ -26,20 +26,27 @@ def peg(diameter):
 
 
 def bracket():
-    # Front ring, two intermediate rings and a solid wall-side strip.
-    # The strip ties adjacent troughs together and carries both pegs.
+    # Full-depth webs between cradles anchor the peg pads on the print bed.
     outer = R + WALL
-    part = Pos(0, -outer/2, DEPTH-5) * Box(WIDTH, outer, 5, align=BASE)
+    web_height = 19
+    part = Pos(Y=-web_height/2) * Box(WIDTH, web_height, DEPTH, align=BASE)
+
+    # Each roof rises 3.75 mm over a 3.25 mm run. Keep the webs solid
+    # by placing windows only in the lower portion of each trough.
+    profile = Plane.XZ * Polygon(
+        (-3.25, -4), (3.25, -4), (3.25, 0.25), (0, 4), (-3.25, 0.25),
+        align=None,
+    )
+    cutter = extrude(profile, amount=WALL + 4)
+    windows = [
+        Rot(Z=angle) * Pos(0, -R + 2, z) * cutter
+        for angle in range(-45, 46, 15)
+        for z in (8, 19, 30)
+    ]
     for x in (-74, 0, 74):
         shell = Cylinder(outer, DEPTH, align=BASE) & (
             Pos(0, -outer/2, 0) * Box(2*outer+2, outer, DEPTH, align=BASE)
         )
-        # Tangential slots leave continuous rails along the roll axis.
-        windows = [
-            Rot(Z=angle) * Pos(0, -R-WALL/2, z) * Box(6.5, WALL+4, 8)
-            for angle in range(-72, 73, 18)
-            for z in (8, 19, 30)
-        ]
         shell = shell.cut(*windows)
         part += Pos(X=x) * shell
         part -= Pos(x, 0, -1) * Cylinder(R, DEPTH+2, align=BASE)
@@ -56,6 +63,9 @@ def save(name, shape):
     mesh = trimesh.load_mesh(path)
     assert mesh.is_volume and mesh.body_count == 1
     assert max(mesh.extents[:2]) < 256
+    # Reject undersides steeper than 45 degrees from vertical above the bed.
+    above_bed = mesh.triangles_center[:, 2] > 0.001
+    assert (mesh.face_normals[above_bed, 2] >= -0.708).all()
     print(name, mesh.extents, "mm", round(mesh.volume / 1000, 1), "cm³")
 
 
