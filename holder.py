@@ -9,6 +9,7 @@ import trimesh
 OUT = Path(__file__).resolve().parent
 PITCH = 225
 PEG = 4.8
+GRIP_DIAMETER = 5.15  # Across opposite rib crests in a nominal 5 mm hole
 INSERT = 9
 ROLL = 60
 R = ROLL / 2 + 1
@@ -20,9 +21,19 @@ BASE = (Align.CENTER, Align.CENTER, Align.MIN)
 
 def peg(diameter):
     radius = diameter / 2
-    return Cylinder(radius, INSERT - 1, align=BASE) + Pos(Z=INSERT - 1) * Cone(
+    core = Cylinder(radius, INSERT - 1, align=BASE) + Pos(Z=INSERT - 1) * Cone(
         radius, radius - 0.5, 1, align=BASE
     )
+    # Round crush ribs localize interference while keeping the load-bearing
+    # core intact. Fade both ends into the shaft for insertion and removal.
+    rib_radius = 0.5
+    offset = GRIP_DIAMETER / 2 - rib_radius
+    end_radius = 0.15
+    assert offset + end_radius < radius < offset + rib_radius
+    rib = Pos(Z=0.5) * Cone(end_radius, rib_radius, 1, align=BASE)
+    rib += Pos(Z=1.5) * Cylinder(rib_radius, INSERT - 3.5, align=BASE)
+    rib += Pos(Z=INSERT - 2) * Cone(rib_radius, end_radius, 1, align=BASE)
+    return core.fuse(*(Rot(Z=a) * Pos(X=offset) * rib for a in range(0, 360, 90)))
 
 
 def bracket():
