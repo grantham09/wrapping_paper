@@ -46,3 +46,35 @@ Ender 3 profile with a 256 mm bed override, 0.4 mm nozzle, 0.20 mm layers,
 two walls, 3 mm infill line spacing, no supports and no adhesion structures.
 Slice with your own Bambu profile for machine-specific estimates. Check the
 thinner ribs for flex under a gradually applied load before filling all slots.
+
+## Experimental sequential pin printing
+
+Slice **one** centered holder, long dimension along X, pegs up, single filament,
+0.20 mm layers including the first. Use absolute XYZ, relative extrusion,
+linear moves and standalone retractions. Disable arc fitting, wipe, timelapse
+and custom layer actions. Export plain G-code or a sliced single-plate
+`.gcode.3mf`. Check the file without writing anything first.
+
+```sh
+uv run optimize_pins.py holder.gcode --dry-run
+```
+
+The script requires layer height markers at Z40 through Z49 and an identifiable
+end section. Unsupported pin commands stop processing. It groups extrusion
+by pin, retains the original last pin for the footer, and checks the rewritten
+extrusion paths and net extrusion. It replaces inter-layer travel and skips
+pin progress messages, so time and layer displays can be inaccurate.
+`--min-layer-time 5` slows deposition to target at least five seconds per
+pin layer. Cooling and stringing depend on the material and printer.
+
+Check clearance for **the entire gantry and toolhead** with the first pin
+at 49 mm while the nozzle travels at Z51 and descends to Z40.2 at the other
+end. The script cannot verify this. Only after confirming clearance, write
+a new plain G-code file and inspect the transfer in a toolpath viewer.
+
+```sh
+uv run optimize_pins.py holder.gcode --clearance-checked -o holder.sequential.gcode
+```
+
+Existing files are never overwritten. This is experimental and has not been
+validated on an A1. Run `uv run python -m unittest` for the synthetic tests.
